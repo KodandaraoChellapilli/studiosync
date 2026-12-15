@@ -1,208 +1,65 @@
-# StudioSync Collaboration Guide
+# StudioSync
 
-## For Project Owner (Kaden)
+A studio management platform for dance studios, built on Firebase. It handles students and families, classes and calendars, instructors, recitals and costumes, communication, a studio store, and automated billing with card payments.
 
-### Adding a Developer
-1. Go to https://github.com/Kadencrowther/studiosync/settings/access
-2. Click "Add people"
-3. Enter developer's GitHub email or username
-4. Select "Write" access
-5. Send invitation
+Developed by Kodandarao Chellapilli for StudioSync, a product owned by Kaden Crowther.
 
-### Development Environments
+![Firebase](https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=nodedotjs&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![Firestore](https://img.shields.io/badge/Cloud_Firestore-FF6F00?logo=firebase&logoColor=white)
 
-We have three environments:
-- **Production**: studiosyncdance.com (live site)
-- **Dev1**: https://studiosync-dev1.web.app (Testing Environment 1)
-- **Dev2**: https://studiosync-dev2.web.app (Testing Environment 2)
+## What it does
 
-### Why We Use Development Environment Instead of Local Testing
-1. **Real Environment Testing**:
-   - Tests run in the actual Firebase hosting environment
-   - Identical to production setup
-   - No "works on my machine" problems
+| Area | Pages and features |
+|---|---|
+| Studio operations | Dashboard, students, families, instructors, classes, class calendar, recital, reports, settings, studio setup and onboarding |
+| Billing | Charges and payments, automated monthly charge posting, scheduled autopay, registration payments with promo codes and discounts |
+| Community | Student and parent portal with login, communication tools, costumes, studio store |
+| Data | Import tool for existing student and family records |
 
-2. **Easy Collaboration**:
-   - Everyone can see changes immediately
-   - No need to set up local servers
-   - Share development URLs in pull requests
-   - Easy testing across different devices
+## Architecture
 
-3. **Faster Feedback Loop**:
-   - Deploy and test quickly
-   - Instant visibility for all team members
-   - No local setup required
-   - Test on multiple browsers easily
-
-### Reviewing Changes
-1. You'll get email notifications when:
-   - Developer creates a Pull Request
-   - Developer comments on code
-   - Developer requests review
-
-2. To review changes:
-   - Check the development site (studiosync-dev.web.app)
-   - Go to https://github.com/Kadencrowther/studiosync/pulls
-   - Click on the Pull Request
-   - Review the changes (green = added, red = removed)
-   - Test the changes on development environment
-   - Leave comments by clicking on specific lines
-   - Click "Review changes" button to:
-     - ✅ Approve
-     - ❌ Request changes
-     - 💬 Comment
-
-3. After approving:
-   - Click "Merge pull request"
-   - Deploy to production: `firebase deploy --only hosting:production`
-   - All changes are saved in GitHub's history
-
-## For Developer (Vinny)
-
-### Development Workflow Overview
-1. Make code changes
-2. Deploy to development: `firebase deploy --only hosting:development`
-3. Test on development site (studiosync-dev.web.app)
-4. Create Pull Request with development site link
-5. Wait for review and approval
-6. Changes go live after owner deploys to production
-
-### First-Time Setup
-1. Accept GitHub invitation from email
-2. Clone repository:
-   ```bash
-   git clone https://github.com/Kadencrowther/studiosync.git
-   cd studiosync
-   npm install
-   firebase login
-   ```
-
-### Making Changes
-1. Always start fresh:
-   ```bash
-   git checkout main
-   git pull origin main
-   ```
-
-2. Create new branch for your changes:
-   ```bash
-   git checkout -b feature/what-you-are-working-on
-   ```
-
-3. Make your changes to the code
-
-4. Deploy to development environment for testing:
-   ```bash
-   firebase deploy --only hosting:development
-   ```
-   - Test your changes at studiosync-dev.web.app
-   - Test on multiple devices/browsers
-   - Make sure everything works as expected
-
-5. Save your changes to GitHub:
-   ```bash
-   git add .
-   git commit -m "Add charges/payments modularization and sync updates"
-   git push origin feature/what-you-are-working-on
-   ```
-
-6. Create Pull Request:
-   - Go to https://github.com/Kadencrowther/studiosync
-   - Click "Pull Requests" → "New Pull Request"
-   - Select your branch
-   - Click "Create pull request"
-   - Add description of changes
-   - Add link to development site where changes can be tested
-   - Wait for review
-
-### Deployment Flow
-1. Development (studiosync-dev.web.app):
-   ```bash
-   firebase deploy --only hosting:development
-   ```
-   - Use this for testing changes
-   - Deploy here as often as needed
-   - Share this URL for feedback
-
-2. Production (studiosyncdance.com):
-   - Only Kaden deploys to production
-   - Happens after PR approval
-   - Never deploy directly to production
-
-### Best Practices
-- ✨ Always test on development first
-- 🔄 Deploy to development frequently
-- 🌿 One feature/fix per branch
-- 📝 Include development URL in PR
-- 🚫 Never deploy to production
-- ❓ Ask for feedback using development URL
-
-### Important Notes
-- ✨ GitHub saves ALL changes and their history
-- 🔄 Always pull latest code before starting new work
-- 🌿 Create new branch for each feature/fix
-- 📝 Write clear descriptions in commits and PRs
-- 🚫 Never commit directly to main branch
-- 🎯 Always test on development first
-- ❓ Ask questions in GitHub issues or comments
-
-### Common Questions
-
-**Q: How do I update my local code with latest changes?**
-```bash
-git checkout main
-git pull origin main
+```mermaid
+flowchart LR
+  B[Browser: static HTML + JavaScript] --> H[Firebase Hosting]
+  B --> FS[(Cloud Firestore)]
+  B --> CF[Cloud Functions, Node 20]
+  CF --> FS
+  CF --> PA[Payarc payments API]
+  SCH[Cloud Scheduler] --> CF
 ```
 
-**Q: How do I switch between branches?**
+- **Front end:** static pages in `public/` served by Firebase Hosting, with environments for production and development.
+- **Cloud Functions (`functions/`):** family charge calculation (`calculateCharges`), scheduled monthly charge posting (`postMonthlyCharges`), scheduled autopay (`processAutoPay`), registration payments, and Payarc customer, token and subscription helpers in `src/payarc/`.
+- **Data:** Firestore collections for families, students, classes, instructors, charges and payments, protected by `firestore.rules` and `storage.rules`.
+- **`server.js`:** a small Express service that proxies customer creation to Payarc.
+
+## Setup
+
+Prerequisites: Node.js 20 and the Firebase CLI.
+
 ```bash
-git checkout branch-name
+npm install
+cd functions && npm install
+cp .env.example .env     # set PAYARC_BASE_URL, PAYARC_KEY, PAYARC_MERCHANT_CODE
+firebase emulators:start --only functions,firestore,hosting
 ```
 
-**Q: How do I see what files I changed?**
-```bash
-git status
-```
+Deploy with `firebase deploy` after selecting your own Firebase project. Use sandbox payment credentials for development.
 
-**Q: How do I undo my changes to a file?**
-```bash
-git checkout -- filename
-```
+## Documentation
 
-**Q: Where can I see all past changes?**
-- Go to https://github.com/Kadencrowther/studiosync/commits/main
+- [`CHARGES_AND_PAYMENTS_TECHNICAL_DOC.md`](CHARGES_AND_PAYMENTS_TECHNICAL_DOC.md) describes the billing engine.
+- [`CHARGES_AND_PAYMENTS_MODULARIZATION_PLAN.md`](CHARGES_AND_PAYMENTS_MODULARIZATION_PLAN.md) and the week-1 plan describe the refactor of billing into modules.
+- [`COLLABORATION_GUIDE.md`](COLLABORATION_GUIDE.md) explains the development environments and review workflow.
 
-**Q: How do I know if my changes are live on dev?**
-- Check studiosync-dev.web.app after deploying
-- Changes should be visible immediately
+## Security
 
-**Q: What if I need to test something quickly?**
-- Always use the development environment
-- Never test directly in production
-- Deploy to development as often as needed
+- Payment credentials are read from environment variables. A `functions/.env.*` file was previously committed with a payment API key. It is no longer tracked on this branch, but it remains in git history, so **that key must be rotated** by whoever owns the Payarc account.
+- The Firebase web `apiKey` values in the HTML pages are public client identifiers by design. Protect the project with Firestore security rules and API key restrictions.
 
-### Using Development Environments
+## Known issues
 
-1. **For Vinny**:
-   ```bash
-   # Deploy to Dev1
-   firebase deploy --only hosting:dev1
-   ```
-   - Test your changes at https://studiosync-dev1.web.app
-   - This is your dedicated testing environment
-
-2. **For Kaden**:
-   ```bash
-   # Deploy to Dev2
-   firebase deploy --only hosting:dev2
-   ```
-   - Test your changes at https://studiosync-dev2.web.app
-   - This is your dedicated testing environment
-
-3. **For Production**:
-   ```bash
-   # Only Kaden deploys to production
-   firebase deploy --only hosting:production
-   ```
-
-This setup allows both developers to test independently without overriding each other's work. 
+- `public/` and `functions/` contain many backup and experimental copies of files (for example `*backup*`, `*old*`, `*working*`). They should be archived or removed once the working versions are confirmed.
+- Billing logic is large and being split into modules. There are no automated tests in the repository yet.
