@@ -17,12 +17,16 @@ const { processDatabaseQuery } = require('./processDatabaseQuery');
 
 // PayArc Configuration
 const PAYARC_CONFIG = {
-  BASE_URL: "https://testapi.payarc.net/v1",
+  BASE_URL: process.env.PAYARC_BASE_URL || "https://testapi.payarc.net/v1",
   VERSION: "1.0",
-  MERCHANT_CODE: "0567059896206807",
+  MERCHANT_CODE: process.env.PAYARC_MERCHANT_CODE,
   AGENT_KEY: "500000",
   API_KEY: process.env.PAYARC_KEY
 };
+
+if (!PAYARC_CONFIG.API_KEY || !PAYARC_CONFIG.MERCHANT_CODE) {
+  console.warn("PAYARC_KEY or PAYARC_MERCHANT_CODE is not set; payment calls will fail.");
+}
 
 // Get PayArc headers
 const getPayarcHeaders = () => ({
